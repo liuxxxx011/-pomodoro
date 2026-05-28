@@ -1,0 +1,1848 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>🍅 番茄钟</title>
+<style>
+/* ======================================== 基础与变量 ======================================== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #FFF8F0;
+  --card: #FFFFFF;
+  --text: #3D2C1E;
+  --text-mid: #6B5A4E;
+  --text-light: #A89888;
+  --primary: #FF6B6B;
+  --primary-light: #FFF0ED;
+  --primary-dark: #E55A5A;
+  --secondary: #51CF66;
+  --secondary-light: #EDFBF0;
+  --secondary-dark: #40B855;
+  --accent: #FFB347;
+  --accent-light: #FFF6ED;
+  --border: #F0E0D0;
+  --border-light: #F5EDE5;
+  --shadow-sm: 0 2px 8px rgba(180,150,130,0.08);
+  --shadow: 0 4px 20px rgba(180,150,130,0.12);
+  --shadow-lg: 0 8px 32px rgba(180,150,130,0.16);
+  --radius: 16px;
+  --radius-sm: 10px;
+  --radius-lg: 24px;
+  --radius-xl: 32px;
+  --font: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+  --font-mono: 'SF Mono', 'Cascadia Code', 'Consolas', 'JetBrains Mono', monospace;
+  --nav-h: 64px;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+}
+
+html { font-size: 16px; scroll-behavior: smooth; }
+
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+  color: var(--text);
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow-x: hidden;
+  position: relative;
+}
+
+/* 装饰背景 */
+.bg-decor {
+  position: fixed;
+  pointer-events: none;
+  z-index: 0;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: 0.35;
+}
+
+.bg-decor.d1 {
+  width: 280px; height: 280px;
+  background: #FFD4C4;
+  top: -80px; right: -60px;
+  animation: drift1 20s ease-in-out infinite;
+}
+
+.bg-decor.d2 {
+  width: 200px; height: 200px;
+  background: #C4E8D0;
+  bottom: 15%; left: -60px;
+  animation: drift2 25s ease-in-out infinite;
+}
+
+.bg-decor.d3 {
+  width: 180px; height: 180px;
+  background: #FFE4B0;
+  top: 40%; right: -50px;
+  animation: drift3 22s ease-in-out infinite;
+}
+
+@keyframes drift1 {
+  0%, 100% { transform: translate(0,0) scale(1); }
+  33% { transform: translate(30px,-20px) scale(1.1); }
+  66% { transform: translate(-10px,15px) scale(0.95); }
+}
+@keyframes drift2 {
+  0%, 100% { transform: translate(0,0) scale(1); }
+  50% { transform: translate(25px,-15px) scale(1.15); }
+}
+@keyframes drift3 {
+  0%, 100% { transform: translate(0,0) scale(1); }
+  50% { transform: translate(-20px,20px) scale(1.08); }
+}
+
+/* ======================================== 主容器 ======================================== */
+.app {
+  position: relative;
+  z-index: 1;
+  max-width: 480px;
+  width: 100%;
+  padding: 20px 16px calc(var(--nav-h) + var(--safe-b) + 24px);
+}
+
+/* ======================================== 头部 ======================================== */
+.header {
+  text-align: center;
+  margin-bottom: 20px;
+  position: relative;
+}
+
+.header-logo {
+  display: inline-block;
+  font-size: 44px;
+  animation: float 3s ease-in-out infinite;
+  filter: drop-shadow(0 4px 8px rgba(255,107,107,0.2));
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+.header h1 {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  margin: 2px 0;
+  background: linear-gradient(135deg, #FF6B6B, #FF8E6B);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.header-sub {
+  font-size: 13px;
+  color: var(--text-light);
+  letter-spacing: 0.5px;
+}
+
+/* ======================================== 卡片通用 ======================================== */
+.card {
+  background: var(--card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  padding: 22px 20px;
+  margin-bottom: 14px;
+  border: 1px solid var(--border-light);
+  transition: box-shadow 0.3s, transform 0.3s;
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.card-title {
+  font-size: 16px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ======================================== 计时器卡片 ======================================== */
+.timer-card { text-align: center; }
+
+.timer-ring-wrap {
+  position: relative;
+  width: 220px;
+  height: 220px;
+  margin: 0 auto 14px;
+}
+
+.timer-ring-wrap svg {
+  transform: rotate(-90deg);
+  width: 100%;
+  height: 100%;
+}
+
+.ring-bg {
+  fill: none;
+  stroke: #F5EDE5;
+  stroke-width: 10;
+}
+
+.ring-fg {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 10;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.8s linear, stroke 0.5s;
+  filter: drop-shadow(0 0 6px rgba(255,107,107,0.3));
+}
+
+.ring-fg.break { stroke: var(--secondary); filter: drop-shadow(0 0 6px rgba(81,207,102,0.3)); }
+
+.timer-inner {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+}
+
+.timer-time {
+  font-size: 48px;
+  font-weight: 700;
+  font-family: var(--font-mono);
+  letter-spacing: 2px;
+  line-height: 1;
+}
+
+.timer-mode-label {
+  font-size: 14px;
+  font-weight: 600;
+  margin-top: 4px;
+  color: var(--primary);
+  transition: color 0.5s;
+}
+
+.timer-mode-label.break { color: var(--secondary); }
+
+.timer-session {
+  font-size: 12px;
+  color: var(--text-light);
+  margin-top: 2px;
+}
+
+.timer-card.running .timer-ring-wrap {
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.025); }
+}
+
+/* 快捷预设 */
+.presets {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.preset-btn {
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 16px;
+  border-radius: 50px;
+  border: 2px solid var(--border);
+  background: #FFFBF8;
+  color: var(--text-mid);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.preset-btn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: var(--primary-light);
+}
+
+.preset-btn.active {
+  border-color: var(--primary);
+  background: var(--primary-light);
+  color: var(--primary);
+  font-weight: 700;
+}
+
+/* 控制按钮 */
+.controls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+.btn {
+  font-family: var(--font);
+  font-size: 15px;
+  font-weight: 700;
+  padding: 13px 36px;
+  border: none;
+  border-radius: 50px;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  letter-spacing: 0.5px;
+}
+
+.btn:active { transform: scale(0.96); }
+
+.btn-start {
+  background: var(--primary);
+  color: #fff;
+  min-width: 130px;
+  justify-content: center;
+  box-shadow: 0 4px 16px rgba(255,107,107,0.3);
+}
+
+.btn-start:hover {
+  background: var(--primary-dark);
+  box-shadow: 0 6px 20px rgba(255,107,107,0.4);
+  transform: translateY(-2px);
+}
+
+.btn-start:active { transform: translateY(0) scale(0.96); }
+
+.btn-start.pause {
+  background: var(--accent);
+  box-shadow: 0 4px 16px rgba(255,179,71,0.3);
+}
+
+.btn-start.pause:hover {
+  background: #F0A335;
+  box-shadow: 0 6px 20px rgba(255,179,71,0.4);
+}
+
+.btn-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  font-size: 18px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-icon:active { transform: scale(0.92); }
+
+.btn-reset {
+  background: #F5EDE5;
+  color: var(--text-light);
+}
+
+.btn-reset:hover { background: #EBE0D5; color: var(--text); }
+
+.btn-settings {
+  background: #F5EDE5;
+  color: var(--text-light);
+}
+
+.btn-settings:hover { background: #EBE0D5; color: var(--text); }
+
+/* 模式指示器 */
+.mode-indicator {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  font-size: 12px;
+  color: var(--text-light);
+}
+
+.mode-indicator span {
+  padding: 4px 14px;
+  border-radius: 20px;
+  background: #F5EDE5;
+  font-weight: 500;
+  transition: all 0.3s;
+}
+
+.mode-indicator span.active {
+  background: var(--primary-light);
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.mode-indicator span.active.break-active {
+  background: var(--secondary-light);
+  color: var(--secondary);
+}
+
+/* 目标进度条 */
+.goal-bar-wrap {
+  margin-top: 14px;
+  background: #F5EDE5;
+  border-radius: 50px;
+  height: 8px;
+  overflow: hidden;
+}
+
+.goal-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #FF6B6B, #FF8E6B);
+  border-radius: 50px;
+  transition: width 0.5s ease;
+}
+
+.goal-text {
+  font-size: 12px;
+  color: var(--text-light);
+  margin-top: 6px;
+  text-align: center;
+}
+
+/* ======================================== 设置抽屉 ======================================== */
+.settings-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.35);
+  z-index: 1000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+
+.settings-overlay.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.settings-drawer {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%) translateY(100%);
+  max-width: 480px;
+  width: 100%;
+  background: #fff;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  z-index: 1001;
+  padding: 8px 0 calc(var(--safe-b) + 20px);
+  box-shadow: 0 -8px 40px rgba(0,0,0,0.15);
+  transition: transform 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+  max-height: 85vh;
+  max-height: 85dvh;
+  overflow-y: auto;
+}
+
+.settings-overlay.open .settings-drawer {
+  transform: translateX(-50%) translateY(0);
+}
+
+.settings-handle {
+  width: 36px;
+  height: 4px;
+  background: #DDD0C0;
+  border-radius: 2px;
+  margin: 0 auto 18px;
+}
+
+.settings-group {
+  padding: 0 24px;
+  margin-bottom: 18px;
+}
+
+.settings-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.settings-val {
+  color: var(--primary);
+  font-weight: 700;
+  font-size: 15px;
+}
+
+/* 滑动条 */
+input[type="range"] {
+  -webkit-appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 3px;
+  background: #F0E0D0;
+  outline: none;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid var(--primary);
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  transition: transform 0.15s;
+}
+
+input[type="range"]::-webkit-slider-thumb:active {
+  transform: scale(1.15);
+}
+
+/* 开关 */
+.toggle-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 24px;
+}
+
+.toggle-label {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.toggle {
+  position: relative;
+  width: 48px;
+  height: 28px;
+  flex-shrink: 0;
+}
+
+.toggle input { display: none; }
+
+.toggle-slider {
+  position: absolute;
+  inset: 0;
+  background: #DDD0C0;
+  border-radius: 28px;
+  cursor: pointer;
+  transition: background 0.25s;
+}
+
+.toggle-slider::after {
+  content: '';
+  position: absolute;
+  top: 3px; left: 3px;
+  width: 22px; height: 22px;
+  background: #fff;
+  border-radius: 50%;
+  transition: transform 0.25s;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+}
+
+.toggle input:checked + .toggle-slider { background: var(--primary); }
+.toggle input:checked + .toggle-slider::after { transform: translateX(20px); }
+
+.settings-divider {
+  height: 1px;
+  background: var(--border-light);
+  margin: 4px 24px;
+}
+
+/* ======================================== 任务卡片 ======================================== */
+.task-input-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.task-input {
+  flex: 1;
+  font-family: var(--font);
+  font-size: 14px;
+  padding: 10px 16px;
+  border: 2px solid var(--border);
+  border-radius: 50px;
+  outline: none;
+  background: #FFFBF8;
+  color: var(--text);
+  transition: border-color 0.2s;
+}
+
+.task-input:focus { border-color: var(--primary); }
+
+.task-input.shake { animation: shake 0.4s ease; }
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  50% { transform: translateX(6px); }
+  75% { transform: translateX(-4px); }
+}
+
+.btn-add {
+  background: var(--primary);
+  color: #fff;
+  font-size: 20px;
+  padding: 8px 18px;
+  border-radius: 50px;
+  border: none;
+  cursor: pointer;
+  font-family: var(--font);
+  transition: all 0.2s;
+  font-weight: 600;
+}
+
+.btn-add:hover { background: var(--primary-dark); transform: scale(1.05); }
+.btn-add:active { transform: scale(0.95); }
+
+.task-list { list-style: none; }
+
+.task-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: #FFFBF8;
+  margin-bottom: 6px;
+  transition: all 0.3s;
+  border: 1px solid transparent;
+}
+
+.task-item:hover { border-color: var(--border); }
+
+.task-item.completed {
+  background: #F8F8F5;
+  opacity: 0.6;
+}
+
+.task-item.completed .task-text {
+  text-decoration: line-through;
+  color: var(--text-light);
+}
+
+.task-checkbox {
+  appearance: none;
+  width: 22px; height: 22px;
+  border: 2px solid #DDD0C0;
+  border-radius: 50%;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.2s;
+  position: relative;
+}
+
+.task-checkbox:checked {
+  background: var(--secondary);
+  border-color: var(--secondary);
+}
+
+.task-checkbox:checked::after {
+  content: '✓';
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.task-text { flex: 1; font-size: 14px; word-break: break-all; }
+
+.task-delete {
+  background: none;
+  border: none;
+  color: #D0C0B0;
+  cursor: pointer;
+  font-size: 15px;
+  padding: 4px 8px;
+  border-radius: 50%;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+
+.task-delete:hover { color: var(--primary); background: var(--primary-light); }
+
+.task-empty {
+  text-align: center;
+  color: var(--text-light);
+  font-size: 13px;
+  padding: 18px 0;
+}
+
+/* ======================================== 统计卡片 ======================================== */
+.stats-tabs {
+  display: flex;
+  gap: 4px;
+  background: #F5EDE5;
+  border-radius: 50px;
+  padding: 3px;
+  margin-bottom: 16px;
+}
+
+.stats-tab {
+  flex: 1;
+  text-align: center;
+  padding: 8px 0;
+  border-radius: 50px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--text-light);
+  transition: all 0.25s;
+  border: none;
+  background: none;
+  font-family: var(--font);
+}
+
+.stats-tab.active {
+  background: #fff;
+  color: var(--primary);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+}
+
+/* 摘要卡片 */
+.summary-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.summary-item {
+  background: #FFFBF8;
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  text-align: center;
+  border: 1px solid var(--border-light);
+}
+
+.summary-val {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--primary);
+  line-height: 1.2;
+}
+
+.summary-lbl {
+  font-size: 11px;
+  color: var(--text-light);
+  margin-top: 2px;
+}
+
+/* 柱状图 */
+.bar-chart {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 4px;
+  height: 120px;
+  padding-top: 8px;
+  margin-bottom: 14px;
+}
+
+.bar-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.bar-val {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-mid);
+}
+
+.bar-fill-wrap {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+}
+
+.bar-fill {
+  width: 100%;
+  border-radius: 5px 5px 2px 2px;
+  background: #FFD4C4;
+  min-height: 3px;
+  transition: height 0.5s ease;
+}
+
+.bar-fill.today { background: var(--primary); }
+
+.bar-lbl {
+  font-size: 10px;
+  color: var(--text-light);
+  margin-top: 4px;
+}
+
+/* 折线图 */
+.line-chart-wrap {
+  position: relative;
+  margin-bottom: 14px;
+}
+
+.line-chart-wrap svg {
+  width: 100%;
+  height: 140px;
+}
+
+.line-chart-wrap .dot {
+  fill: var(--primary);
+  r: 4;
+  transition: r 0.2s;
+}
+
+.line-chart-wrap .dot:hover {
+  r: 7;
+  fill: var(--primary-dark);
+}
+
+.no-stats {
+  text-align: center;
+  color: var(--text-light);
+  font-size: 13px;
+  padding: 16px 0;
+}
+
+/* ======================================== Toast ======================================== */
+.toast {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--text);
+  color: #fff;
+  padding: 10px 24px;
+  border-radius: 50px;
+  font-size: 13px;
+  font-weight: 600;
+  z-index: 9999;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s, transform 0.3s;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(4px);
+}
+
+/* ======================================== 庆祝弹窗 ======================================== */
+.celebrate-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.35);
+  z-index: 2000;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+
+.celebrate-overlay.show {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.celebrate-box {
+  background: #fff;
+  border-radius: var(--radius-lg);
+  padding: 30px 26px;
+  text-align: center;
+  box-shadow: 0 16px 48px rgba(0,0,0,0.18);
+  animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  max-width: 300px;
+  width: 90%;
+}
+
+@keyframes popIn {
+  0% { transform: scale(0.5); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.celebrate-emoji {
+  font-size: 52px;
+  display: block;
+  margin-bottom: 6px;
+}
+
+.celebrate-text {
+  font-size: 20px;
+  font-weight: 800;
+  margin-bottom: 2px;
+}
+
+.celebrate-sub {
+  font-size: 13px;
+  color: var(--text-light);
+  margin-bottom: 16px;
+}
+
+.btn-close-celebrate {
+  background: var(--primary);
+  color: #fff;
+  border: none;
+  font-family: var(--font);
+  font-size: 15px;
+  font-weight: 700;
+  padding: 10px 36px;
+  border-radius: 50px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-close-celebrate:hover { background: var(--primary-dark); }
+.btn-close-celebrate:active { transform: scale(0.95); }
+
+/* ======================================== 通知横幅 ======================================== */
+.notify-banner {
+  background: #FFFEF5;
+  border: 2px solid #FFE066;
+  border-radius: var(--radius-sm);
+  padding: 10px 16px;
+  font-size: 13px;
+  color: #8B7000;
+  text-align: center;
+  margin-bottom: 12px;
+  cursor: pointer;
+  font-weight: 500;
+  transition: all 0.2s;
+}
+
+.notify-banner:hover { background: #FFF9C4; }
+.notify-banner.hidden { display: none; }
+
+/* ======================================== 底部导航（移动端） ======================================== */
+.bottom-nav {
+  display: none;
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  z-index: 500;
+  background: rgba(255,255,255,0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-top: 1px solid var(--border-light);
+  padding: 6px 20px var(--safe-b);
+  justify-content: space-around;
+  align-items: center;
+}
+
+.bottom-nav .nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 12px;
+  cursor: pointer;
+  border: none;
+  background: none;
+  font-family: var(--font);
+  color: var(--text-light);
+  transition: color 0.2s;
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.bottom-nav .nav-item .nav-icon { font-size: 20px; transition: transform 0.2s; }
+.bottom-nav .nav-item.active { color: var(--primary); font-weight: 700; }
+.bottom-nav .nav-item.active .nav-icon { transform: scale(1.1); }
+
+/* ======================================== 响应式 ======================================== */
+@media (max-width: 480px) {
+  .app { padding: 14px 12px calc(var(--nav-h) + var(--safe-b) + 20px); }
+  .timer-ring-wrap { width: 190px; height: 190px; }
+  .timer-time { font-size: 40px; }
+  .btn { padding: 12px 28px; font-size: 14px; }
+  .btn-start { min-width: 110px; }
+  .card { padding: 18px 14px; }
+  .header h1 { font-size: 24px; }
+  .header-logo { font-size: 36px; }
+  .bottom-nav { display: flex; }
+  .summary-cards { grid-template-columns: 1fr 1fr; }
+  .presets { gap: 6px; }
+  .preset-btn { font-size: 12px; padding: 5px 14px; }
+}
+</style>
+</head>
+<body>
+
+<!-- 装饰背景 -->
+<div class="bg-decor d1"></div>
+<div class="bg-decor d2"></div>
+<div class="bg-decor d3"></div>
+
+<div class="app">
+  <!-- 头部 -->
+  <div class="header">
+    <span class="header-logo">🍅</span>
+    <h1>番茄钟</h1>
+    <p class="header-sub">专注当下，慢慢来比较快 ✨</p>
+  </div>
+
+  <!-- 通知权限 -->
+  <div class="notify-banner hidden" id="notifyBanner" onclick="requestNotification()">
+    🔔 点击开启通知，计时结束时提醒你
+  </div>
+
+  <!-- 计时器卡片 -->
+  <div class="card timer-card" id="timerCard">
+    <div class="timer-ring-wrap">
+      <svg viewBox="0 0 240 240">
+        <circle class="ring-bg" cx="120" cy="120" r="105"/>
+        <circle class="ring-fg" id="timerRing" cx="120" cy="120" r="105"
+          stroke-dasharray="659.73" stroke-dashoffset="0"/>
+      </svg>
+      <div class="timer-inner">
+        <div class="timer-time" id="timerDisplay">25:00</div>
+        <div class="timer-mode-label" id="timerMode">🔥 专注中</div>
+        <div class="timer-session" id="timerSession"></div>
+      </div>
+    </div>
+
+    <!-- 快捷预设 -->
+    <div class="presets" id="presetBtns">
+      <button class="preset-btn active" data-min="25">25分钟</button>
+      <button class="preset-btn" data-min="15">15分钟</button>
+      <button class="preset-btn" data-min="45">45分钟</button>
+      <button class="preset-btn" data-min="60">60分钟</button>
+    </div>
+
+    <!-- 控制按钮 -->
+    <div class="controls">
+      <button class="btn-icon btn-reset" onclick="resetTimer()" title="重置">↺</button>
+      <button class="btn btn-start" id="btnStart" onclick="toggleTimer()">▶ 开始专注</button>
+      <button class="btn-icon btn-settings" onclick="openSettings()" title="设置">⚙️</button>
+    </div>
+
+    <!-- 模式指示 -->
+    <div class="mode-indicator">
+      <span id="focusLabel" class="active">🍅 专注 25分</span>
+      <span id="breakLabel">☕ 休息 5分</span>
+    </div>
+
+    <!-- 每日目标进度 -->
+    <div class="goal-bar-wrap">
+      <div class="goal-bar-fill" id="goalBar" style="width:0%"></div>
+    </div>
+    <div class="goal-text" id="goalText">今日目标 0/8 🍅</div>
+  </div>
+
+  <!-- 任务卡片 -->
+  <div class="card" id="taskCard">
+    <div class="card-header">
+      <span class="card-title">📋 任务列表</span>
+      <span style="font-size:12px;color:var(--text-light)" id="taskCount">0 项待完成</span>
+    </div>
+    <div class="task-input-row">
+      <input type="text" class="task-input" id="taskInput" placeholder="添加一个新任务..."
+        onkeydown="if(event.key==='Enter')addTask()">
+      <button class="btn-add" onclick="addTask()">+</button>
+    </div>
+    <ul class="task-list" id="taskList">
+      <li class="task-empty">还没有任务，添加一个吧 💤</li>
+    </ul>
+  </div>
+
+  <!-- 统计卡片 -->
+  <div class="card" id="statsCard">
+    <div class="card-header">
+      <span class="card-title">📊 数据统计</span>
+    </div>
+
+    <!-- 标签切换 -->
+    <div class="stats-tabs">
+      <button class="stats-tab active" data-tab="week" onclick="switchStatsTab('week')">本周</button>
+      <button class="stats-tab" data-tab="month" onclick="switchStatsTab('month')">本月</button>
+      <button class="stats-tab" data-tab="year" onclick="switchStatsTab('year')">今年</button>
+    </div>
+
+    <!-- 摘要卡片 -->
+    <div class="summary-cards" id="summaryCards"></div>
+
+    <!-- 柱状图 -->
+    <div class="bar-chart" id="barChart"></div>
+
+    <!-- 折线图 -->
+    <div class="line-chart-wrap" id="lineChartWrap">
+      <svg viewBox="0 0 400 140" preserveAspectRatio="xMidYMid meet">
+        <polyline id="linePath" fill="none" stroke="#FF6B6B" stroke-width="2.5"
+          stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+
+    <div class="no-stats" id="noStats" style="display:none">还没有数据，完成第一个番茄吧 🎯</div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- 庆祝弹窗 -->
+<div class="celebrate-overlay" id="celebrateOverlay" onclick="closeCelebrate(event)">
+  <div class="celebrate-box" onclick="event.stopPropagation()">
+    <span class="celebrate-emoji" id="celebrateEmoji">🎉</span>
+    <div class="celebrate-text" id="celebrateText">太棒了！</div>
+    <div class="celebrate-sub" id="celebrateSub">你又完成了一个番茄</div>
+    <button class="btn-close-celebrate" onclick="closeCelebrate()">继续加油 💪</button>
+  </div>
+</div>
+
+<!-- 设置面板 -->
+<div class="settings-overlay" id="settingsOverlay" onclick="closeSettings(event)">
+  <div class="settings-drawer" onclick="event.stopPropagation()">
+    <div class="settings-handle"></div>
+
+    <div style="text-align:center;font-size:17px;font-weight:700;margin-bottom:16px;">⚙️ 计时设置</div>
+
+    <div class="settings-group">
+      <div class="settings-label"><span>🍅 专注时长</span><span class="settings-val" id="focusVal">25 分钟</span></div>
+      <input type="range" id="focusRange" min="5" max="120" value="25" step="5"
+        oninput="updateSettingLabel('focus')">
+    </div>
+
+    <div class="settings-group">
+      <div class="settings-label"><span>☕ 短休息时长</span><span class="settings-val" id="breakVal">5 分钟</span></div>
+      <input type="range" id="breakRange" min="1" max="30" value="5" step="1"
+        oninput="updateSettingLabel('break')">
+    </div>
+
+    <div class="settings-group">
+      <div class="settings-label"><span>🍵 长休息时长</span><span class="settings-val" id="longBreakVal">15 分钟</span></div>
+      <input type="range" id="longBreakRange" min="10" max="60" value="15" step="5"
+        oninput="updateSettingLabel('longBreak')">
+    </div>
+
+    <div class="settings-group">
+      <div class="settings-label"><span>🔁 长休息间隔</span><span class="settings-val" id="intervalVal">每 4 次</span></div>
+      <input type="range" id="intervalRange" min="2" max="8" value="4" step="1"
+        oninput="updateSettingLabel('interval')">
+    </div>
+
+    <div class="settings-group">
+      <div class="settings-label"><span>🎯 每日目标</span><span class="settings-val" id="goalVal">8 个番茄</span></div>
+      <input type="range" id="goalRange" min="1" max="20" value="8" step="1"
+        oninput="updateSettingLabel('goal')">
+    </div>
+
+    <div class="settings-divider"></div>
+
+    <div class="toggle-row">
+      <span class="toggle-label">🔊 提示音</span>
+      <label class="toggle"><input type="checkbox" id="soundToggle" checked><span class="toggle-slider"></span></label>
+    </div>
+    <div class="toggle-row">
+      <span class="toggle-label">⏭ 自动开始休息</span>
+      <label class="toggle"><input type="checkbox" id="autoBreakToggle"><span class="toggle-slider"></span></label>
+    </div>
+    <div class="toggle-row">
+      <span class="toggle-label">⏯ 自动开始专注</span>
+      <label class="toggle"><input type="checkbox" id="autoFocusToggle"><span class="toggle-slider"></span></label>
+    </div>
+
+    <div style="padding: 16px 24px 0;">
+      <button class="btn btn-start" style="width:100%;" onclick="closeSettings()">完成 ✅</button>
+    </div>
+  </div>
+</div>
+
+<!-- 底部导航 -->
+<nav class="bottom-nav" id="bottomNav">
+  <button class="nav-item active" data-target="timerCard" onclick="scrollToCard('timerCard', this)">
+    <span class="nav-icon">⏱️</span>计时
+  </button>
+  <button class="nav-item" data-target="taskCard" onclick="scrollToCard('taskCard', this)">
+    <span class="nav-icon">📋</span>任务
+  </button>
+  <button class="nav-item" data-target="statsCard" onclick="scrollToCard('statsCard', this)">
+    <span class="nav-icon">📊</span>统计
+  </button>
+</nav>
+
+<script>
+/* ======================================== 常量 ======================================== */
+const CIRCUMFERENCE = 2 * Math.PI * 105; // 659.73
+const STORAGE_KEY = 'pomodoro_pro_data';
+const CHART_COLORS = ['#FF6B6B','#FF8E6B','#FFB347','#51CF66','#4ECDC4','#A78BFA','#F472B6'];
+
+/* ======================================== 状态 ======================================== */
+let state = {
+  timer: {
+    mode: 'focus',
+    remainingSeconds: 25 * 60,
+    totalSeconds: 25 * 60,
+    isRunning: false,
+    endTimestamp: null,
+    intervalId: null,
+    sessionCount: 0,
+  },
+  tasks: [],
+  stats: {},         // { 'YYYY-MM-DD': count }
+  settings: {
+    focusMinutes: 25,
+    breakMinutes: 5,
+    longBreakMinutes: 15,
+    longBreakInterval: 4,
+    dailyGoal: 8,
+    sound: true,
+    autoBreak: false,
+    autoFocus: false,
+  },
+  statsTab: 'week',
+};
+
+/* ======================================== localStorage ======================================== */
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const saved = JSON.parse(raw);
+      state.tasks = saved.tasks || [];
+      state.stats = saved.stats || {};
+      if (saved.settings) Object.assign(state.settings, saved.settings);
+      state.timer.totalSeconds = state.settings.focusMinutes * 60;
+      state.timer.remainingSeconds = state.timer.totalSeconds;
+    }
+  } catch(e) {}
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      tasks: state.tasks,
+      stats: state.stats,
+      settings: state.settings,
+    }));
+  } catch(e) {}
+}
+
+/* ======================================== Toast ======================================== */
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._timeout);
+  el._timeout = setTimeout(() => el.classList.remove('show'), 2000);
+}
+
+/* ======================================== 计时器 ======================================== */
+function toggleTimer() {
+  state.timer.isRunning ? pauseTimer() : startTimer();
+}
+
+function startTimer() {
+  state.timer.isRunning = true;
+  state.timer.endTimestamp = Date.now() + state.timer.remainingSeconds * 1000;
+
+  state.timer.intervalId = setInterval(() => {
+    const remaining = Math.max(0, Math.round((state.timer.endTimestamp - Date.now()) / 1000));
+    state.timer.remainingSeconds = remaining;
+    updateTimerDisplay();
+    updateRing();
+    if (remaining <= 0) handleTimerEnd();
+  }, 200);
+
+  updateTimerUI();
+}
+
+function pauseTimer() {
+  state.timer.isRunning = false;
+  clearInterval(state.timer.intervalId);
+  state.timer.intervalId = null;
+  updateTimerUI();
+}
+
+function resetTimer() {
+  const wasRunning = state.timer.isRunning;
+  clearInterval(state.timer.intervalId);
+  state.timer.intervalId = null;
+  state.timer.isRunning = false;
+  state.timer.remainingSeconds = state.timer.totalSeconds;
+  state.timer.endTimestamp = null;
+  updateTimerDisplay();
+  updateRing();
+  updateTimerUI();
+  if (wasRunning) showToast('计时已重置');
+}
+
+function handleTimerEnd() {
+  clearInterval(state.timer.intervalId);
+  state.timer.intervalId = null;
+  state.timer.isRunning = false;
+  state.timer.remainingSeconds = 0;
+  updateTimerDisplay();
+  updateRing();
+  updateTimerUI();
+
+  const wasFocus = state.timer.mode === 'focus';
+
+  if (wasFocus) {
+    const today = getDateKey();
+    state.stats[today] = (state.stats[today] || 0) + 1;
+    state.timer.sessionCount++;
+
+    if (state.settings.sound) playBeep();
+    sendNotification('专注完成！', '一个番茄已完成，休息一下吧 ☕');
+    showCelebrate();
+
+    state.timer.mode = 'break';
+    const isLong = state.timer.sessionCount % state.settings.longBreakInterval === 0;
+    state.timer.totalSeconds = (isLong ? state.settings.longBreakMinutes : state.settings.breakMinutes) * 60;
+    state.timer.remainingSeconds = state.timer.totalSeconds;
+
+    if (state.settings.autoBreak) {
+      setTimeout(() => startTimer(), 1200);
+    }
+  } else {
+    if (state.settings.sound) playBeep();
+    sendNotification('休息结束！', '准备好了吗？开始新的专注吧 🔥');
+
+    state.timer.mode = 'focus';
+    state.timer.totalSeconds = state.settings.focusMinutes * 60;
+    state.timer.remainingSeconds = state.timer.totalSeconds;
+
+    if (state.settings.autoFocus) {
+      setTimeout(() => startTimer(), 1200);
+    }
+  }
+
+  updateTimerDisplay();
+  updateRing();
+  updateTimerUI();
+  updateModeLabels();
+  updatePresetActive();
+  updateSessionDisplay();
+  saveState();
+  renderAllStats();
+}
+
+/* ---------- 显示更新 ---------- */
+function updateTimerDisplay() {
+  const s = state.timer.remainingSeconds;
+  document.getElementById('timerDisplay').textContent =
+    String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0');
+}
+
+function updateRing() {
+  const p = state.timer.remainingSeconds / state.timer.totalSeconds;
+  document.getElementById('timerRing').style.strokeDashoffset = CIRCUMFERENCE * (1 - p);
+}
+
+function updateTimerUI() {
+  const btn = document.getElementById('btnStart');
+  const card = document.getElementById('timerCard');
+  const ring = document.getElementById('timerRing');
+  const modeEl = document.getElementById('timerMode');
+
+  if (state.timer.isRunning) {
+    btn.textContent = '⏸ 暂停';
+    btn.classList.add('pause');
+    card.classList.add('running');
+  } else {
+    btn.textContent = '▶ 开始专注';
+    btn.classList.remove('pause');
+    card.classList.remove('running');
+  }
+
+  if (state.timer.mode === 'break') {
+    ring.classList.add('break');
+    modeEl.classList.add('break');
+    modeEl.textContent = '☕ 休息中';
+  } else {
+    ring.classList.remove('break');
+    modeEl.classList.remove('break');
+    modeEl.textContent = '🔥 专注中';
+  }
+}
+
+function updateModeLabels() {
+  const fl = document.getElementById('focusLabel');
+  const bl = document.getElementById('breakLabel');
+  fl.textContent = '🍅 专注 ' + state.settings.focusMinutes + '分';
+  bl.textContent = '☕ 休息 ' + state.settings.breakMinutes + '分';
+  fl.classList.remove('active','break-active');
+  bl.classList.remove('active','break-active');
+  if (state.timer.mode === 'focus') fl.classList.add('active');
+  else { bl.classList.add('active','break-active'); }
+}
+
+function updateSessionDisplay() {
+  const el = document.getElementById('timerSession');
+  const count = state.timer.sessionCount;
+  const goal = state.settings.dailyGoal;
+  el.textContent = count > 0 ? '第 ' + count + ' 个番茄' : '';
+  updateGoalBar();
+}
+
+function updateGoalBar() {
+  const today = getDateKey();
+  const count = state.stats[today] || 0;
+  const goal = state.settings.dailyGoal;
+  const pct = Math.min(100, Math.round((count / goal) * 100));
+  document.getElementById('goalBar').style.width = pct + '%';
+  document.getElementById('goalText').textContent =
+    '今日目标 ' + count + '/' + goal + ' 🍅' + (pct >= 100 ? ' 🎉' : '');
+}
+
+/* ======================================== 设置面板 ======================================== */
+function openSettings() {
+  document.getElementById('focusRange').value = state.settings.focusMinutes;
+  document.getElementById('breakRange').value = state.settings.breakMinutes;
+  document.getElementById('longBreakRange').value = state.settings.longBreakMinutes;
+  document.getElementById('intervalRange').value = state.settings.longBreakInterval;
+  document.getElementById('goalRange').value = state.settings.dailyGoal;
+  document.getElementById('soundToggle').checked = state.settings.sound;
+  document.getElementById('autoBreakToggle').checked = state.settings.autoBreak;
+  document.getElementById('autoFocusToggle').checked = state.settings.autoFocus;
+
+  ['focus','break','longBreak','interval','goal'].forEach(updateSettingLabel);
+  document.getElementById('settingsOverlay').classList.add('open');
+}
+
+function closeSettings(e) {
+  if (e && e.target !== document.getElementById('settingsOverlay')) return;
+
+  // 读取设置值
+  state.settings.focusMinutes = +document.getElementById('focusRange').value;
+  state.settings.breakMinutes = +document.getElementById('breakRange').value;
+  state.settings.longBreakMinutes = +document.getElementById('longBreakRange').value;
+  state.settings.longBreakInterval = +document.getElementById('intervalRange').value;
+  state.settings.dailyGoal = +document.getElementById('goalRange').value;
+  state.settings.sound = document.getElementById('soundToggle').checked;
+  state.settings.autoBreak = document.getElementById('autoBreakToggle').checked;
+  state.settings.autoFocus = document.getElementById('autoFocusToggle').checked;
+
+  // 应用设置
+  if (state.timer.mode === 'focus') {
+    state.timer.totalSeconds = state.settings.focusMinutes * 60;
+    if (!state.timer.isRunning) state.timer.remainingSeconds = state.timer.totalSeconds;
+  }
+
+  updateTimerDisplay();
+  updateRing();
+  updateModeLabels();
+  updatePresetActive();
+  updateSessionDisplay();
+  updateGoalBar();
+  saveState();
+  showToast('设置已保存 ✅');
+
+  document.getElementById('settingsOverlay').classList.remove('open');
+}
+
+function updateSettingLabel(type) {
+  const map = {
+    focus: ['focusVal', 'focusRange', '分钟'],
+    break: ['breakVal', 'breakRange', '分钟'],
+    longBreak: ['longBreakVal', 'longBreakRange', '分钟'],
+    interval: ['intervalVal', 'intervalRange', '次'],
+    goal: ['goalVal', 'goalRange', '个番茄'],
+  };
+  const [vid, rid, unit] = map[type];
+  const v = document.getElementById(rid).value;
+  document.getElementById(vid).textContent =
+    type === 'interval' ? '每 ' + v + ' ' + unit : v + ' ' + unit;
+}
+
+/* ======================================== 快捷预设 ======================================== */
+document.getElementById('presetBtns').addEventListener('click', function(e) {
+  const btn = e.target.closest('.preset-btn');
+  if (!btn) return;
+  const min = +btn.dataset.min;
+
+  // 更新设置
+  state.settings.focusMinutes = min;
+  state.timer.totalSeconds = min * 60;
+
+  // 重置计时器
+  clearInterval(state.timer.intervalId);
+  state.timer.intervalId = null;
+  state.timer.isRunning = false;
+  state.timer.remainingSeconds = state.timer.totalSeconds;
+  state.timer.endTimestamp = null;
+  state.timer.mode = 'focus';
+
+  updateTimerDisplay();
+  updateRing();
+  updateTimerUI();
+  updateModeLabels();
+  updatePresetActive();
+  saveState();
+  showToast('已切换为 ' + min + ' 分钟');
+});
+
+function updatePresetActive() {
+  const min = state.settings.focusMinutes;
+  document.querySelectorAll('#presetBtns .preset-btn').forEach(b => {
+    b.classList.toggle('active', +b.dataset.min === min);
+  });
+}
+
+/* ======================================== 通知 ======================================== */
+function requestNotification() {
+  if (!('Notification' in window)) return;
+  Notification.requestPermission().then(p => {
+    if (p === 'granted') {
+      document.getElementById('notifyBanner').classList.add('hidden');
+      showToast('通知已开启 ✅');
+    }
+  });
+}
+
+function checkNotificationPerm() {
+  if (!('Notification' in window)) return;
+  if (Notification.permission === 'default') {
+    document.getElementById('notifyBanner').classList.remove('hidden');
+  } else {
+    document.getElementById('notifyBanner').classList.add('hidden');
+  }
+}
+
+function sendNotification(title, body) {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  try { new Notification(title, { body, tag: 'pomodoro', requireInteraction: true }); } catch(e) {}
+}
+
+/* ======================================== 提示音 ======================================== */
+function playBeep() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [880, 1100].forEach((freq, i) => {
+      setTimeout(() => {
+        const c = new (window.AudioContext || window.webkitAudioContext)();
+        const o = c.createOscillator();
+        const g = c.createGain();
+        o.connect(g); g.connect(c.destination);
+        o.frequency.value = freq; o.type = 'sine'; g.gain.value = 0.18;
+        o.start(); o.stop(c.currentTime + 0.18);
+      }, i * 220);
+    });
+  } catch(e) {}
+}
+
+/* ======================================== 庆祝弹窗 ======================================== */
+function showCelebrate() {
+  const emojis = ['🎉','🎊','⭐','🌟','💪','🏆','🥳','✨'];
+  const texts = ['太棒了！','真厉害！','又完成一个！','继续保持！','了不起！','超棒的！'];
+  const e = document.getElementById('celebrateEmoji');
+  e.textContent = emojis[Math.floor(Math.random()*emojis.length)];
+  document.getElementById('celebrateText').textContent = texts[Math.floor(Math.random()*texts.length)];
+  document.getElementById('celebrateSub').textContent =
+    '今日已完成 ' + (state.stats[getDateKey()] || 0) + ' 个番茄';
+  document.getElementById('celebrateOverlay').classList.add('show');
+}
+
+function closeCelebrate(e) {
+  if (e && e.target !== document.getElementById('celebrateOverlay')) return;
+  document.getElementById('celebrateOverlay').classList.remove('show');
+}
+
+/* ======================================== 任务 ======================================== */
+function addTask() {
+  const input = document.getElementById('taskInput');
+  const text = input.value.trim();
+  if (!text) {
+    input.classList.add('shake');
+    setTimeout(() => input.classList.remove('shake'), 400);
+    return;
+  }
+  state.tasks.push({ id: Date.now(), text, done: false });
+  input.value = '';
+  input.focus();
+  saveState();
+  renderTasks();
+}
+
+function toggleTask(id) {
+  const t = state.tasks.find(t => t.id === id);
+  if (t) { t.done = !t.done; sortTasks(); saveState(); renderTasks(); }
+}
+
+function deleteTask(id) {
+  state.tasks = state.tasks.filter(t => t.id !== id);
+  saveState();
+  renderTasks();
+}
+
+function sortTasks() {
+  state.tasks.sort((a, b) => a.done === b.done ? 0 : a.done ? 1 : -1);
+}
+
+function renderTasks() {
+  const list = document.getElementById('taskList');
+  const cnt = document.getElementById('taskCount');
+  const active = state.tasks.filter(t => !t.done).length;
+  cnt.textContent = active + ' 项待完成';
+
+  if (!state.tasks.length) {
+    list.innerHTML = '<li class="task-empty">还没有任务，添加一个吧 💤</li>';
+    return;
+  }
+  list.innerHTML = state.tasks.map(t => `
+    <li class="task-item${t.done?' completed':''}">
+      <input type="checkbox" class="task-checkbox" ${t.done?'checked':''} onchange="toggleTask(${t.id})">
+      <span class="task-text">${escapeHtml(t.text)}</span>
+      <button class="task-delete" onclick="deleteTask(${t.id})" title="删除">✕</button>
+    </li>
+  `).join('');
+}
+
+function escapeHtml(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+/* ======================================== 统计 ======================================== */
+function getDateKey(d) {
+  d = d || new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+
+function getTodayKey() { return getDateKey(); }
+
+function switchStatsTab(tab) {
+  state.statsTab = tab;
+  document.querySelectorAll('.stats-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  renderAllStats();
+}
+
+function renderAllStats() {
+  renderSummaryCards();
+  renderBarChart();
+  renderLineChart();
+  updateGoalBar();
+  updateSessionDisplay();
+}
+
+/* ---------- 摘要卡片 ---------- */
+function renderSummaryCards() {
+  const container = document.getElementById('summaryCards');
+  const data = getStatsData();
+
+  container.innerHTML = `
+    <div class="summary-item">
+      <div class="summary-val">${data.totalPomos}</div>
+      <div class="summary-lbl">完成番茄</div>
+    </div>
+    <div class="summary-item">
+      <div class="summary-val">${formatHours(data.totalMinutes)}</div>
+      <div class="summary-lbl">累计专注</div>
+    </div>
+    <div class="summary-item">
+      <div class="summary-val">${data.avgPerDay}</div>
+      <div class="summary-lbl">日均番茄</div>
+    </div>
+    <div class="summary-item">
+      <div class="summary-val">${data.bestDay}</div>
+      <div class="summary-lbl">最佳单日</div>
+    </div>
+  `;
+}
+
+function getStatsData() {
+  const today = new Date();
+  let days = [];
+  let totalPomos = 0;
+  let totalMinutes = 0;
+  let bestCount = 0;
+  let bestDate = '-';
+
+  if (state.statsTab === 'week') {
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(today);
+      d.setDate(d.getDate() - i);
+      const key = getDateKey(d);
+      const cnt = state.stats[key] || 0;
+      days.push({ key, label: i===0?'今天':('周'+['日','一','二','三','四','五','六'][d.getDay()]), count: cnt, isToday: i===0 });
+      totalPomos += cnt;
+      totalMinutes += cnt * state.settings.focusMinutes;
+      if (cnt > bestCount) { bestCount = cnt; bestDate = key; }
+    }
+  } else if (state.statsTab === 'month') {
+    const year = today.getFullYear();
+    const month = today.getMonth();
+    const daysInMonth = new Date(year, month+1, 0).getDate();
+
+    for (let i = 1; i <= daysInMonth; i++) {
+      const key = year+'-'+String(month+1).padStart(2,'0')+'-'+String(i).padStart(2,'0');
+      const cnt = state.stats[key] || 0;
+      const isToday = key === getDateKey();
+      days.push({ key, label: String(i), count: cnt, isToday });
+      totalPomos += cnt;
+      totalMinutes += cnt * state.settings.focusMinutes;
+      if (cnt > bestCount) { bestCount = cnt; bestDate = key; }
+    }
+  } else { // year
+    for (let m = 0; m < 12; m++) {
+      const monthKey = today.getFullYear()+'-'+String(m+1).padStart(2,'0');
+      let cnt = 0;
+      Object.entries(state.stats).forEach(([k, v]) => {
+        if (k.startsWith(monthKey)) cnt += v;
+      });
+      const isCurrentMonth = m === today.getMonth();
+      days.push({ key: monthKey, label: (m+1)+'月', count: cnt, isToday: isCurrentMonth });
+      totalPomos += cnt;
+      totalMinutes += cnt * state.settings.focusMinutes;
+      if (cnt > bestCount) { bestCount = cnt; bestDate = (m+1)+'月'; }
+    }
+  }
+
+  const dayCount = days.length || 1;
+  const avgPerDay = (totalPomos / dayCount).toFixed(1);
+  const bestStr = bestCount > 0 ? (bestCount + ' (' + bestDate + ')') : '-';
+
+  return { days, totalPomos, totalMinutes, avgPerDay, bestDay: bestStr, bestCount };
+}
+
+function formatHours(minutes) {
+  if (minutes < 60) return minutes + '分';
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return m > 0 ? h + '时' + m + '分' : h + '时';
+}
+
+/* ---------- 柱状图 ---------- */
+function renderBarChart() {
+  const container = document.getElementById('barChart');
+  const noStats = document.getElementById('noStats');
+  const data = getStatsData();
+  const maxCount = Math.max(1, ...data.days.map(d => d.count));
+  const hasData = data.days.some(d => d.count > 0);
+
+  if (!hasData && state.statsTab !== 'year') {
+    container.innerHTML = '';
+    noStats.style.display = 'block';
+    document.getElementById('lineChartWrap').style.display = 'none';
+    return;
+  }
+
+  noStats.style.display = 'none';
+  document.getElementById('lineChartWrap').style.display = 'block';
+
+  // 仅显示部分标签避免拥挤
+  const showAll = data.days.length <= 14;
+  const step = showAll ? 1 : Math.ceil(data.days.length / 7);
+
+  container.innerHTML = data.days.map((d, i) => {
+    const show = showAll || i % step === 0 || d.isToday || d.count > 0;
+    const h = Math.max(3, (d.count / maxCount) * 100);
+    return `
+      <div class="bar-col">
+        <span class="bar-val">${d.count > 0 ? d.count : ''}</span>
+        <div class="bar-fill-wrap">
+          <div class="bar-fill${d.isToday?' today':''}" style="height:${h}px"></div>
+        </div>
+        <span class="bar-lbl">${show ? d.label : ''}</span>
+      </div>
+    `;
+  }).join('');
+}
+
+/* ---------- 折线图 ---------- */
+function renderLineChart() {
+  const svg = document.getElementById('lineChartWrap').querySelector('svg');
+  const polyline = document.getElementById('linePath');
+  const data = getStatsData();
+  const days = data.days;
+  const maxCount = Math.max(1, ...days.map(d => d.count));
+  const w = 400, h = 140, padX = 10, padY = 20;
+
+  if (days.length < 2) {
+    polyline.setAttribute('points', '');
+    // 移除旧的点
+    svg.querySelectorAll('.dot').forEach(d => d.remove());
+    return;
+  }
+
+  const pts = days.map((d, i) => {
+    const x = padX + (i / (days.length - 1)) * (w - 2 * padX);
+    const y = h - padY - (d.count / maxCount) * (h - 2 * padY);
+    return `${x},${y}`;
+  });
+
+  polyline.setAttribute('points', pts.join(' '));
+
+  // 更新或创建圆点
+  svg.querySelectorAll('.dot').forEach(d => d.remove());
+  pts.forEach((pt, i) => {
+    const [cx, cy] = pt.split(',');
+    const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    circle.setAttribute('cx', cx);
+    circle.setAttribute('cy', cy);
+    circle.setAttribute('r', days[i].isToday ? '5' : '3.5');
+    circle.setAttribute('fill', days[i].isToday ? '#E55A5A' : '#FF8E8E');
+    circle.setAttribute('class', 'dot');
+    circle.setAttribute('data-count', days[i].count);
+    circle.setAttribute('data-label', days[i].label);
+    circle.addEventListener('mouseenter', showDotTooltip);
+    circle.addEventListener('mouseleave', hideDotTooltip);
+    svg.appendChild(circle);
+  });
+}
+
+function showDotTooltip(e) {
+  const c = e.target;
+  c.setAttribute('r', '7');
+  c.setAttribute('fill', '#E55A5A');
+  const lbl = c.dataset.label;
+  const cnt = c.dataset.count;
+  showToast(lbl + ': ' + cnt + ' 个番茄');
+}
+
+function hideDotTooltip(e) {
+  const c = e.target;
+  const data = getStatsData();
+  const isToday = c.dataset.label === '今天';
+  c.setAttribute('r', isToday ? '5' : '3.5');
+  c.setAttribute('fill', isToday ? '#E55A5A' : '#FF8E8E');
+  document.getElementById('toast').classList.remove('show');
+}
+
+/* ======================================== 底部导航 ======================================== */
+function scrollToCard(id, btn) {
+  const el = document.getElementById(id);
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  document.querySelectorAll('#bottomNav .nav-item').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+}
+
+/* ======================================== 初始化 ======================================== */
+function init() {
+  loadState();
+  state.timer.isRunning = false;
+  state.timer.intervalId = null;
+  state.timer.remainingSeconds = state.timer.totalSeconds;
+  state.timer.endTimestamp = null;
+
+  updateTimerDisplay();
+  updateRing();
+  updateTimerUI();
+  updateModeLabels();
+  updatePresetActive();
+  updateSessionDisplay();
+  updateGoalBar();
+  checkNotificationPerm();
+  renderTasks();
+  renderAllStats();
+}
+
+document.addEventListener('DOMContentLoaded', init);
+
+window.addEventListener('beforeunload', () => {
+  if (state.timer.isRunning) saveState();
+});
+</script>
+</body>
+</html>
